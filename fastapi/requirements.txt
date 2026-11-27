@@ -16,6 +16,10 @@ python-multipart==0.0.26
 # Rate limiting no /auth/token
 slowapi==0.1.10
 
+# Classificador de intenção (TP4) - versões fixas para o joblib carregar igual
+scikit-learn==1.9.1
+joblib==1.6.0
+
 # Testes
 pytest==9.1.1
 httpx==0.28.1

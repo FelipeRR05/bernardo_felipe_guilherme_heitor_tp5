@@ -23,7 +23,7 @@ from config import (
     METODOS_PERMITIDOS,
     ORIGENS_PERMITIDAS,
 )
-from routes import auth, docs, health, predict, predictions
+from routes import auth, classify, docs, health, predict, predictions
 from security.middleware import CabecalhosDeSeguranca
 from security.rate_limit import limiter, resposta_de_limite_excedido
 
@@ -40,6 +40,9 @@ chamado e devolve a intenção do cliente.
 **Autenticação:** `GET /health` e `POST /auth/token` são públicas. As demais exigem o token
 JWT, que vale 30 minutos. Sem token, ou com token inválido ou expirado, a resposta é 401.
 
+**Classificação (TP4):** a rota `POST /classify` recebe um texto e devolve a intenção prevista
+pelo modelo treinado (CountVectorizer + LogisticRegression), com a probabilidade.
+
 **Controles de segurança:** cada usuário só enxerga as próprias predições (proteção contra
 BOLA), campos que não fazem parte do modelo são recusados com 422 e o login aceita no
 máximo 10 tentativas por minuto por IP (depois disso, 429).
@@ -49,6 +52,7 @@ TAGS_DA_DOCUMENTACAO = [
     {"name": "health", "description": "Verificação de que a API está no ar. Pública."},
     {"name": "auth", "description": "Login com usuário e senha, que devolve o token JWT."},
     {"name": "predict", "description": "Classificação da intenção de uma mensagem. Exige token."},
+    {"name": "classify", "description": "Classifica a intenção de um texto com o modelo treinado. Exige token."},
     {
         "name": "predictions",
         "description": "Consulta das predições do usuário autenticado. Exige token.",
@@ -111,5 +115,6 @@ async def erro_inesperado(request: Request, exc: Exception) -> JSONResponse:
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(predict.router)
+app.include_router(classify.router)
 app.include_router(predictions.router)
 app.include_router(docs.router)

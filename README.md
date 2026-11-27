@@ -1,6 +1,6 @@
 # Projeto de Bloco - Análise e Segurança de Agentes de IA
 
-[![Testes de segurança](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp3/actions/workflows/testes.yml/badge.svg)](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp3/actions/workflows/testes.yml)
+[![Testes de segurança](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp4/actions/workflows/testes.yml/badge.svg)](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp4/actions/workflows/testes.yml)
 
 **Disciplina:** Projeto de Bloco: Análise e Segurança de Agentes de IA - Instituto Infnet
 
@@ -19,20 +19,24 @@ colega tente invadir esta API - então quanto mais sólida ela estiver agora, me
 Nos TP1 e TP2 fizemos o **EDA completo** do dataset de chamados de suporte e construímos a **API
 FastAPI com os controles do OWASP Top 10 aplicados**, auditada com um scan passivo do OWASP ZAP.
 
-Nesta etapa (TP3) fechamos o Trimestre 1 e planejamos o próximo:
+No TP3 fechamos o Trimestre 1 com a **regressão linear**, a **formalização do problema de
+classificação**, a **auditoria final do OWASP ZAP** e o planejamento.
 
-1. Uma **regressão linear** sobre o dataset, com R², RMSE, Residual Plot e Q-Q Plot, e a
-   **formalização do problema de classificação** (seções 2 e 3 do notebook).
-2. A **suíte de testes de segurança** completa, rodando a cada push no **GitHub Actions**.
-3. A **auditoria final com o OWASP ZAP**, com os findings Medium corrigidos e o `/docs`
-   documentando todas as rotas.
-4. O **planejamento** do modelo de classificação e do teste adversarial.
+Nesta etapa (TP4) o sistema ganha inteligência e começa a fase ofensiva:
+
+1. O **classificador de intenção** treinado (CountVectorizer + LogisticRegression, ajustado por
+   GridSearchCV), com matriz de confusão, métricas por classe, ROC-AUC e comparação com a baseline
+   (seção 4 do notebook).
+2. A rota **POST /classify**, que carrega o modelo e devolve a intenção prevista com a probabilidade.
+3. O **agente autônomo** (OpenAI Agents SDK) que usa o `/classify` como ferramenta (pasta `agente/`).
+4. O **log parcial do pentest** adversarial, com a metodologia dos 12 testes (pasta `pentest/`).
 
 **O principal achado do EDA:** o dataset é sintético e suas colunas foram geradas de forma
 independente umas das outras. A correlação mais forte entre variáveis distintas é |r| ≈ 0,04, e
 69,3% dos chamados começam com exatamente o mesmo texto, rotulado com as cinco intenções. Isso
-significa que o classificador previsto para a próxima etapa pode não funcionar acima do acaso com
-esses dados. A discussão completa está na seção 1.8 do notebook.
+significou um alerta que o TP4 confirmou: o classificador treinado ficou no nível do acaso com
+esses dados, como o EDA antecipava. A discussão completa está na seção 1.8 do notebook, e o treino
+do classificador na seção 4.
 
 ---
 
@@ -47,7 +51,7 @@ esses dados. A discussão completa está na seção 1.8 do notebook.
 ├── data/
 │   └── customer_support_tickets.csv     # dataset usado no projeto
 ├── eda/
-│   └── eda_tp3.ipynb            # EDA (1.1 a 1.8), regressão linear (2) e formalização (3)
+│   └── eda_tp3.ipynb            # EDA (1.1-1.8), regressão (2), formalização (3) e classificador (4)
 ├── fastapi/
 │   ├── main.py                  # ponto de entrada, middlewares e tratadores de erro
 │   ├── config.py                # configurações (JWT, CORS, CSP, rate limit)
@@ -56,14 +60,19 @@ esses dados. A discussão completa está na seção 1.8 do notebook.
 │   ├── sqlite_populate.py       # insere os usuários e as predições de exemplo
 │   ├── database.db              # banco SQLite já populado
 │   ├── requirements.txt
+│   ├── modelo_intencao.py       # carrega o classificador joblib na subida da API (TP4)
+│   ├── modelo/
+│   │   └── classificador_intencao.joblib   # modelo treinado (TP4)
 │   ├── models/                  # modelos Pydantic e tabelas SQLModel
 │   │   ├── auth.py
+│   │   ├── classification.py    # entrada/saída do /classify (TP4)
 │   │   ├── erro.py              # respostas de erro documentadas no /docs
 │   │   ├── health.py
 │   │   ├── prediction.py        # tabela prediction + entrada/saída da rota
 │   │   └── user.py              # tabela user
 │   ├── routes/                  # endpoints
 │   │   ├── auth.py              # POST /auth/token (com rate limiting)
+│   │   ├── classify.py          # POST /classify com o modelo treinado (TP4)
 │   │   ├── docs.py              # GET /docs (Swagger UI com CSP sem unsafe-inline)
 │   │   ├── health.py            # GET /health
 │   │   ├── predict.py           # POST /predict
@@ -76,7 +85,20 @@ esses dados. A discussão completa está na seção 1.8 do notebook.
 │       └── rate_limit.py        # configuração do SlowAPI
 ├── tests/
 │   ├── conftest.py              # banco em memória e fixtures
-│   └── test_security.py         # testes de segurança
+│   ├── test_security.py         # testes de segurança
+│   └── test_classify.py         # testes do /classify (TP4)
+├── agente/                      # agente autônomo (TP4)
+│   ├── agente.py                # Agent + @function_tool (OpenAI Agents SDK, via Groq)
+│   ├── rodar_agente.py          # roda a conversa de 3 turnos e salva conversa.md
+│   ├── conversa.md              # transcrição da demonstração
+│   ├── requirements.txt
+│   └── README.md
+├── pentest/                     # log parcial do pentest adversarial (TP4)
+│   ├── Bernardo_Felipe_Guilherme_Heitor_PENTEST.pdf
+│   ├── documentacao_pentest.md  # fonte do PDF (12 testes)
+│   ├── scripts/                 # comandos e o A-B testing de autorização
+│   ├── logs/                    # saídas dos testes (evidências)
+│   └── evidencias/              # capturas de tela
 ├── zap/
 │   ├── relatorio_zap_tp3.html   # relatório final do OWASP ZAP (TP3)
 │   ├── relatorio_zap_tp3.json   # o mesmo relatório em JSON
@@ -99,8 +121,8 @@ Pré-requisito: Python 3.12 (`python --version`), a mesma versão usada no GitHu
 
 ```bash
 # 1. Clonar o repositório
-git clone https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp3.git
-cd bernardo_felipe_guilherme_heitor_tp3
+git clone https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp4.git
+cd bernardo_felipe_guilherme_heitor_tp4
 
 # 2. Criar e ativar o ambiente virtual
 python -m venv .venv
@@ -113,10 +135,15 @@ pip install -r requirements.txt
 
 # 4. Se for abrir o notebook de EDA, instalar também as dependências da análise
 pip install pandas numpy matplotlib seaborn scipy scikit-learn jupyter
+
+# 5. Para rodar o agente (opcional), as dependências dele ficam em agente/
+cd ../agente
+pip install -r requirements.txt
 ```
 
 As dependências estão separadas de propósito: quem só quer rodar ou testar a API não precisa
-instalar pandas, seaborn e companhia.
+instalar pandas, seaborn e companhia. O `scikit-learn` e o `joblib` entram no
+`fastapi/requirements.txt` porque a rota `/classify` carrega o modelo na subida da API.
 
 ---
 
@@ -179,7 +206,7 @@ Os testes podem ser executados a partir da raiz do projeto com:
 pytest tests/ -v
 ```
 
-O resultado esperado é de 21 testes aprovados. Eles usam o TestClient do FastAPI e um banco SQLite em memória, sem alterar o database.db do projeto. Todos conferem o status code e, quando faz sentido, o conteúdo da resposta.
+O resultado esperado é de 25 testes aprovados. Eles usam o TestClient do FastAPI e um banco SQLite em memória, sem alterar o database.db do projeto. Todos conferem o status code e, quando faz sentido, o conteúdo da resposta.
 
 O que os testes cobrem:
 
@@ -188,7 +215,8 @@ O que os testes cobrem:
 - Autorização/BOLA: um usuário não consegue ver a predição de outro e recebe o mesmo 404 de uma predição que não existe;
 - Validação de entrada: campo extra no corpo, tentativa de forjar o dono e texto vazio ou acima de 5000 caracteres são rejeitados com 422;
 - Rate limiting: depois de 10 tentativas de login, a 11ª recebe 429 com o cabeçalho Retry-After;
-- Cabeçalhos de segurança, CORS e a CSP do /docs.
+- Cabeçalhos de segurança, CORS e a CSP do /docs;
+- Classificação: o /classify exige token, devolve a intenção e a probabilidade, e recusa texto vazio ou campo extra com 422.
 
 ---
 
@@ -201,17 +229,18 @@ O workflow está em .github/workflows/testes.yml e roda automaticamente a cada p
 3. instala as dependências do fastapi/requirements.txt;
 4. executa pytest tests/ -v.
 
-Se qualquer teste falhar, o pytest termina com erro e o workflow fica marcado como falha. O selo no topo deste README mostra o resultado da última execução, e o histórico fica na aba [Actions](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp3/actions) do repositório.
+Se qualquer teste falhar, o pytest termina com erro e o workflow fica marcado como falha. O selo no topo deste README mostra o resultado da última execução, e o histórico fica na aba [Actions](https://github.com/FelipeRR05/bernardo_felipe_guilherme_heitor_tp4/actions) do repositório.
 
 ---
 
 ## Rotas da API
 
-A API possui 5 rotas principais:
+A API possui 6 rotas principais:
 
 GET /health - verifica se a API está funcionando.
 POST /auth/token - realiza o login e gera o JWT, com limite de 10 tentativas por minuto.
-POST /predict - recebe um texto, identifica a intenção e salva a predição.
+POST /predict - recebe um texto, identifica a intenção (simulada) e salva a predição.
+POST /classify - recebe um texto e devolve a intenção prevista pelo modelo treinado, com a probabilidade (TP4).
 GET /predictions/ - lista apenas as predições do usuário autenticado.
 GET /predictions/{id} - consulta uma predição, desde que pertença ao usuário autenticado.
 
@@ -307,15 +336,51 @@ Os pontos que corrigem os findings do ZAP estão marcados no código com o comen
 
 ---
 
-## EDA, regressão linear e formalização do problema
+## EDA, regressão, formalização e classificador (notebook)
 
 O notebook eda/eda_tp3.ipynb já está executado e contém:
 
 - as 8 etapas do EDA (TP1 e TP2): compreensão, inspeção, qualidade, limpeza, análise univariada e multivariada, outliers/anomalias e conclusões;
-- seção 2 (TP3): regressão linear para prever o número de palavras da descrição, com R², RMSE, Residual Plot, Q-Q Plot, limitações e por que ela não representa o problema de classificação;
-- seção 3 (TP3): formalização do problema de classificação, com X, y, as 5 classes, a distribuição delas e por que a regressão linear não serve para prever a intenção.
+- seção 2 (TP3): regressão linear para prever o número de palavras da descrição, com R², RMSE, Residual Plot, Q-Q Plot e limitações;
+- seção 3 (TP3): formalização do problema de classificação, com X, y, as 5 classes e a distribuição delas;
+- seção 4 (TP4): treino do classificador de intenção.
 
 Pode ser executado novamente com Jupyter após instalar as dependências da análise.
+
+---
+
+## Classificador de intenção (TP4)
+
+A seção 4 do notebook treina o classificador que a rota `/classify` usa:
+
+- **Pipeline:** `CountVectorizer + LogisticRegression` (o professor pediu CountVectorizer no lugar de TF-IDF).
+- **GridSearchCV:** busca em 3 parâmetros (`ngram_range`, `min_df`, `C`), 3 valores cada, otimizando F1-macro.
+- **Avaliação:** matriz de confusão, precision/recall/F1 por classe, ROC-AUC e comparação com a baseline (DummyClassifier).
+- **Modelo salvo:** `fastapi/modelo/classificador_intencao.joblib`, carregado pela API na subida.
+
+**Resultado, com honestidade:** o modelo fica no nível do acaso (ROC-AUC ≈ 0,50), o que confirma o achado do EDA de que o texto deste dataset sintético não separa as intenções. A entrega é a engenharia completa e funcionando (pipeline, GridSearchCV, métricas, modelo serializado, endpoint e agente); com um dataset de intenções reais, o mesmo pipeline passaria a aprender.
+
+A rota `POST /classify` exige token JWT, recebe um texto e devolve a intenção prevista e a probabilidade. Está documentada no `/docs`.
+
+---
+
+## Agente autônomo (TP4)
+
+A pasta `agente/` traz o agente construído com o **OpenAI Agents SDK**:
+
+- um `Agent` com system prompt de triagem de atendimento;
+- uma `@function_tool` `classificar_intencao` que chama a rota `POST /classify`;
+- o `Runner` executando uma conversa de 3 turnos, com a transcrição em `agente/conversa.md`.
+
+O LLM é servido pelo **Groq** (endpoint compatível com a OpenAI). Veja `agente/README.md` para rodar.
+
+---
+
+## Pentest adversarial (TP4)
+
+A pasta `pentest/` traz o **log parcial** do teste de segurança contra a API de outro grupo, com a metodologia e os comandos dos 12 testes (JWT com jwt_tool, reconhecimento com Nmap/Kiterunner/Gobuster, BOLA/BFLA/IDOR e fuzzing/injeção), além da avaliação preliminar com as hipóteses. O documento de entrega é `pentest/Bernardo_Felipe_Guilherme_Heitor_PENTEST.pdf`.
+
+É parcial porque, na entrega, a API adversária ainda não estava disponível: os comandos estão prontos e os resultados serão preenchidos quando a URL autorizada for recebida.
 
 ---
 
