@@ -16,7 +16,7 @@ import os
 
 import httpx
 
-try:  # carrega o .env se o python-dotenv estiver instalado
+try:  
     from dotenv import load_dotenv
 
     load_dotenv()
@@ -35,12 +35,10 @@ AGENTE_USUARIO = os.getenv("AGENTE_USUARIO", "admin")
 AGENTE_SENHA = os.getenv("AGENTE_SENHA", "admin123")
 
 GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
-# O tracing padrão do SDK manda dados para a OpenAI. Como usamos o Groq, desligamos.
 set_tracing_disabled(True)
 
-# Registro das chamadas da ferramenta, para a transcrição mostrar o que o agente fez.
 REGISTRO_DE_CHAMADAS: list[dict] = []
 
 _token: str | None = None

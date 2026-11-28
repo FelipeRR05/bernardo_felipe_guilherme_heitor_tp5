@@ -9,13 +9,13 @@ Agents SDK conversa com ele.
 
 ## Arquivos
 
-| Arquivo | O que é |
-|---|---|
-| `agente.py` | monta o `Agent`, a `@function_tool` e o modelo do Groq |
-| `rodar_agente.py` | roda uma conversa de 3 turnos e salva a transcrição em `conversa.md` |
-| `conversa.md` | transcrição da conversa de demonstração |
-| `.env.example` | modelo das variáveis de ambiente |
-| `requirements.txt` | dependências do agente |
+| Arquivo            | O que é                                                              |
+| ------------------ | -------------------------------------------------------------------- |
+| `agente.py`        | monta o `Agent`, a `@function_tool` e o modelo do Groq               |
+| `rodar_agente.py`  | roda uma conversa de 3 turnos e salva a transcrição em `conversa.md` |
+| `conversa.md`      | transcrição da conversa de demonstração                              |
+| `.env.example`     | modelo das variáveis de ambiente                                     |
+| `requirements.txt` | dependências do agente                                               |
 
 ## Como rodar
 
@@ -30,7 +30,7 @@ Agents SDK conversa com ele.
    ```bash
    cd agente
    pip install -r requirements.txt
-   cp .env.example .env      # e coloque a sua GROQ_API_KEY no .env
+   cp .env.example .env
    ```
 
    A chave gratuita sai em https://console.groq.com.

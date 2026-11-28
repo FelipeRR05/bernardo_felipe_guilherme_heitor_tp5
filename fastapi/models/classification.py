@@ -1,10 +1,7 @@
-"""Modelos de entrada e saída da rota POST /classify."""
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class ClassificationRequest(BaseModel):
-    """Corpo da requisição de POST /classify."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -17,7 +14,6 @@ class ClassificationRequest(BaseModel):
 
 
 class ClassificationResponse(BaseModel):
-    """O que a rota devolve: a intenção prevista e a confiança nela."""
 
     intencao: str = Field(description="Intenção prevista para o texto.")
     probabilidade: float = Field(

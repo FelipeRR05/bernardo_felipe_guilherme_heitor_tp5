@@ -47,7 +47,6 @@ def criar_banco() -> None:
     cursor = conexao.cursor()
 
     try:
-        # O SQLite não valida chave estrangeira por padrão; precisa ligar.
         cursor.execute("PRAGMA foreign_keys = ON")
 
         cursor.execute(CRIAR_TABELA_USER)

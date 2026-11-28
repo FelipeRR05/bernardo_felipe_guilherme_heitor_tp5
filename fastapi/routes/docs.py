@@ -20,7 +20,6 @@ from fastapi.responses import HTMLResponse
 
 router = APIRouter(include_in_schema=False)
 
-# Só os arquivos do Swagger UI no CDN, e não o CDN inteiro.
 SWAGGER_NO_CDN = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/"
 
 HTML_DA_DOCUMENTACAO = get_swagger_ui_html(
@@ -36,8 +35,6 @@ HASH_DO_SCRIPT = base64.b64encode(
     hashlib.sha256(SCRIPT_INLINE.encode("utf-8")).digest()
 ).decode("ascii")
 
-# Correção TP3 (ZAP): sem 'unsafe-inline' em script-src e style-src. O único script
-# inline liberado é o de inicialização do Swagger, identificado pelo hash.
 CSP_DA_DOCUMENTACAO = (
     "default-src 'none'; "
     f"script-src {SWAGGER_NO_CDN} 'sha256-{HASH_DO_SCRIPT}'; "

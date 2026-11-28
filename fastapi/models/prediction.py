@@ -18,7 +18,6 @@ class Prediction(SQLModel, table=True):
     intencao: str = Field(max_length=50)
     criado_em: datetime = Field(default_factory=_agora)
 
-    # Chave estrangeira para a tabela de usuários. É o dono do registro.
     owner_id: int = Field(foreign_key="user.id", index=True)
 
 

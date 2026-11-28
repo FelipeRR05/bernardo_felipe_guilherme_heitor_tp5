@@ -19,8 +19,6 @@ USUARIOS = [
     ("analista", "analista123"),
 ]
 
-# Predições divididas entre os dois usuários. A 1 e a 2 são do admin, a 3 é do
-# analista - é essa separação que os testes de BOLA usam.
 PREDICOES = [
     (
         "Meu produto parou de funcionar depois da última atualização.",
@@ -78,8 +76,6 @@ def repopular_banco() -> None:
     try:
         conexao.execute("PRAGMA foreign_keys = ON")
 
-        # Apaga primeiro as predições, por causa da chave estrangeira, e zera
-        # os contadores de id para os registros voltarem a ter id 1, 2 e 3.
         conexao.execute("DELETE FROM prediction")
         conexao.execute("DELETE FROM user")
         conexao.execute("DELETE FROM sqlite_sequence")

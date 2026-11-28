@@ -30,7 +30,7 @@ def test_login_com_credenciais_validas_devolve_token(client: TestClient):
     assert resposta.status_code == 200
     corpo = resposta.json()
     assert corpo["token_type"] == "bearer"
-    assert corpo["access_token"].count(".") == 2  # formato do JWT: header.payload.assinatura
+    assert corpo["access_token"].count(".") == 2
 
 
 def test_login_com_senha_errada_devolve_401(client: TestClient):
@@ -45,7 +45,6 @@ def test_login_com_senha_errada_devolve_401(client: TestClient):
 
 
 def test_usuario_inexistente_recebe_a_mesma_resposta_da_senha_errada(client: TestClient):
-    # Se as respostas fossem diferentes, daria para descobrir quais usuários existem.
     senha_errada = client.post(
         "/auth/token", data={"username": "admin", "password": "senha-errada"}
     )
@@ -294,7 +293,6 @@ def test_login_bloqueia_com_429_depois_de_10_tentativas(
 
 
 def test_docs_funciona_sem_unsafe_inline_na_csp(client: TestClient):
-    # Correção do TP3 para os findings Medium do ZAP (CSP com unsafe-inline).
     resposta = client.get("/docs")
 
     assert resposta.status_code == 200

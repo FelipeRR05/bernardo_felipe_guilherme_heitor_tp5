@@ -1,4 +1,4 @@
-"""Rota de classificação de intenção com o modelo treinado no TP4."""
+
 
 from fastapi import APIRouter, Depends, status
 
@@ -37,7 +37,7 @@ def classificar_intencao(
     dados: ClassificationRequest,
     usuario: User = Depends(usuario_autenticado),
 ) -> ClassificationResponse:
-    """Classifica o texto e devolve a intenção e a probabilidade."""
+ 
 
     intencao, probabilidade = classificar(dados.texto)
     return ClassificationResponse(intencao=intencao, probabilidade=probabilidade)

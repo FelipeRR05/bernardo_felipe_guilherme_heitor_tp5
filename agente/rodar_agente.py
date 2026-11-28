@@ -13,7 +13,6 @@ from agents import Runner
 
 from agente import GROQ_MODEL, REGISTRO_DE_CHAMADAS, construir_agente
 
-# Três chamados de clientes (em inglês, como o dataset), com intenções diferentes.
 TURNOS = [
     "My device stopped working after the last update and I need technical help.",
     "Please cancel my account, I no longer want to keep the service.",

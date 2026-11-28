@@ -1,5 +1,3 @@
-"""Testes da rota POST /classify (classificador de intenção do TP4)."""
-
 from fastapi.testclient import TestClient
 
 from conftest import token_de
