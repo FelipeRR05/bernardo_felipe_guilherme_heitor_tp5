@@ -12,31 +12,26 @@
 
 ## Objetivo do projeto
 
-Construir um sistema de atendimento ao cliente apoiado por IA e, principalmente, **cuidar da
-segurança da aplicação que serve esse sistema**. A ideia do bloco é que, mais para a frente, um
-colega tente invadir esta API - então quanto mais sólida ela estiver agora, melhor.
+O projeto consiste no desenvolvimento de um sistema de atendimento ao cliente com Inteligência Artificial, priorizando a segurança da aplicação contra possíveis ataques.
 
-Nos TP1 e TP2 fizemos o **EDA completo** do dataset de chamados de suporte e construímos a **API
-FastAPI com os controles do OWASP Top 10 aplicados**, auditada com um scan passivo do OWASP ZAP.
+Nos TP1, TP2 e TP3 foram realizados:
 
-No TP3 fechamos o Trimestre 1 com a **regressão linear**, a **formalização do problema de
-classificação**, a **auditoria final do OWASP ZAP** e o planejamento.
+- Análise exploratória dos dados (EDA).
+- Desenvolvimento de uma API com FastAPI.
+- Implementação dos controles de segurança do OWASP Top 10.
+- Auditorias de segurança com OWASP ZAP.
+- Regressão linear e planejamento da classificação.
+  No TP4, o projeto evolui com quatro entregas principais:
 
-Nesta etapa (TP4) o sistema ganha inteligência e começa a fase ofensiva:
+1. Classificador de intenções: modelo de Machine Learning utilizando CountVectorizer e LogisticRegression para identificar a intenção das mensagens.
+2. API de classificação: criação da rota POST /classify, que retorna a intenção identificada e sua probabilidade.
+3. Agente inteligente: desenvolvimento de um agente autônomo com OpenAI Agents SDK, que utiliza a API como ferramenta.
+4. Pentest: realização de testes adversariais para avaliar a segurança do sistema, seguindo uma metodologia de 12 testes.
+   Principal conclusão: o dataset utilizado é sintético e apresenta pouca relação entre suas variáveis. Além disso, 69,3% dos chamados possuem exatamente o mesmo texto inicial, associado a diferentes intenções.
 
-1. O **classificador de intenção** treinado (CountVectorizer + LogisticRegression, ajustado por
-   GridSearchCV), com matriz de confusão, métricas por classe, ROC-AUC e comparação com a baseline
-   (seção 4 do notebook).
-2. A rota **POST /classify**, que carrega o modelo e devolve a intenção prevista com a probabilidade.
-3. O **agente autônomo** (OpenAI Agents SDK) que usa o `/classify` como ferramenta (pasta `agente/`).
-4. O **log parcial do pentest** adversarial, com a metodologia dos 12 testes (pasta `pentest/`).
+Por isso, o classificador apresentou resultados próximos ao acaso, confirmando as limitações identificadas na análise exploratória.
 
-**O principal achado do EDA:** o dataset é sintético e suas colunas foram geradas de forma
-independente umas das outras. A correlação mais forte entre variáveis distintas é |r| ≈ 0,04, e
-69,3% dos chamados começam com exatamente o mesmo texto, rotulado com as cinco intenções. Isso
-significou um alerta que o TP4 confirmou: o classificador treinado ficou no nível do acaso com
-esses dados, como o EDA antecipava. A discussão completa está na seção 1.8 do notebook, e o treino
-do classificador na seção 4.
+Em resumo: o TP4 implementa a inteligência artificial no sistema de atendimento, integra um agente autônomo e inicia os testes de invasão para avaliar sua segurança.
 
 ---
 
@@ -380,7 +375,7 @@ O LLM é servido pelo **Groq** (endpoint compatível com a OpenAI). Veja `agente
 
 A pasta `pentest/` traz o **log parcial** do teste de segurança contra a API de outro grupo, com a metodologia e os comandos dos 12 testes (JWT com jwt_tool, reconhecimento com Nmap/Kiterunner/Gobuster, BOLA/BFLA/IDOR e fuzzing/injeção), além da avaliação preliminar com as hipóteses. O documento de entrega é `pentest/Bernardo_Felipe_Guilherme_Heitor_PENTEST.pdf`.
 
-É parcial porque, na entrega, a API adversária ainda não estava disponível: os comandos estão prontos e os resultados serão preenchidos quando a URL autorizada for recebida.
+É um log parcial, como o TP4 pede: a URL autorizada foi recebida e os 12 testes foram executados (evidências em `pentest/logs/`). Dez testes estão concluídos; os de autorização (BOLA/BFLA/IDOR) ficaram inconclusivos porque a credencial da segunda conta de teste retornou 401 no login, e serão refeitos com a senha correta. O executor `pentest/scripts/rodar_pentest.py` roda todos os testes de uma vez.
 
 ---
 
