@@ -18,8 +18,11 @@ Agents SDK conversa com ele.
 | `agente.py`               | monta o `Agent`, as duas `@function_tool` e o modelo do Groq                |
 | `rodar_agente.py`         | roda a conversa de 3 turnos e salva a transcrição em `conversa.md` (TP4)     |
 | `rodar_agente_memoria.py` | demonstra a memória persistente com `SQLiteSession` (TP5)                    |
-| `demo_tool_behavior.py`   | demonstra `tool_use_behavior` e `tool_choice` (TP5)                          |
+| `demo_tool_behavior.py`   | demonstra `tool_use_behavior` e `tool_choice`, comparando com o padrão (TP5) |
+| `demo_buscar_predicao.py` | demonstra a ferramenta `buscar_predicao` sendo chamada pelo agente (TP5)     |
 | `conversa.md`             | transcrição da conversa de demonstração do TP4                              |
+| `demo_tool_behavior.md`   | saída gerada por `demo_tool_behavior.py` (evidência do item de rubrica)      |
+| `demo_buscar_predicao.md` | saída gerada por `demo_buscar_predicao.py` (evidência do item de rubrica)    |
 | `.env.example`            | modelo das variáveis de ambiente                                            |
 | `requirements.txt`        | dependências do agente                                                       |
 
@@ -83,14 +86,34 @@ O script roda a mesma entrada em quatro configurações e salva a comparação e
 - **`run_llm_again` (padrão)** — o agente chama a ferramenta e depois o LLM escreve a resposta final.
 - **`stop_on_first_tool`** — o agente encerra o ciclo assim que a primeira ferramenta roda e devolve
   a saída crua dela, sem uma segunda passada do LLM.
-- **`tool_choice="required"`** — obriga o modelo a usar a ferramenta numa mensagem de suporte.
+- **`tool_choice="classificar_intencao"`** — força a ferramenta pelo nome numa mensagem de suporte.
 - **`tool_choice="none"`** — proíbe a ferramenta; o modelo responde sozinho.
 - **`tool_choice` auto (padrão)** — num cumprimento, o modelo responde direto, sem ferramenta.
 
-> O `openai/gpt-oss-20b` é um modelo de raciocínio e pode recusar forçar uma ferramenta num contexto
-> onde acha que ela não cabe; por isso o script força com `required` numa mensagem de suporte e usa
-> `none` para demonstrar a supressão (sempre aceito). Cada cenário roda com try/except, então uma
-> recusa do provedor é registrada em vez de derrubar a demonstração.
+> O `openai/gpt-oss-20b` é um modelo de raciocínio e com `tool_choice="required"` às vezes não emite a
+> tool call, fazendo o provedor recusar com 400. Por isso os cenários 1 e 2 forçam a ferramenta **pelo
+> nome** (`tool_choice="classificar_intencao"`), o que é determinístico e deixa o contraste
+> `run_llm_again` x `stop_on_first_tool` limpo. O cenário 3 usa `none` para demonstrar a supressão.
+> Cada cenário roda com try/except, então uma recusa do provedor é registrada em vez de derrubar a
+> demonstração.
+
+### Ferramenta adicional `buscar_predicao` sendo chamada pelo agente (TP5)
+
+Com a API no ar e a `GROQ_API_KEY` preenchida:
+
+```bash
+python demo_buscar_predicao.py
+```
+
+O script cria uma predição real (`POST /predict`, do próprio usuário), pede ao agente os detalhes
+dela por ID e comprova, lendo o registro de chamadas, que o agente escolheu usar a ferramenta
+`buscar_predicao` (input tipado por Pydantic) no ciclo de raciocínio. Um segundo turno pede um ID
+inexistente para mostrar o tratamento do `404` sem vazar predições de outro usuário. A transcrição vai
+para `demo_buscar_predicao.md`.
+
+> Os dois `demo_*.py` fazem preflight: se a API não estiver no ar ou faltar a `GROQ_API_KEY`, eles
+> abortam com uma mensagem clara em vez de gerar uma evidência quebrada. Suba a API antes
+> (`uvicorn main:app`, dentro de `fastapi/`).
 
 ## Observações
 
