@@ -1,11 +1,3 @@
-"""Roda uma conversa de 3 turnos com o agente e salva a transcrição em conversa.md.
-
-Antes de rodar, a API precisa estar no ar (uvicorn main:app, dentro de fastapi/) e a
-GROQ_API_KEY precisa estar definida. Veja o README desta pasta.
-
-    python rodar_agente.py
-"""
-
 import asyncio
 import datetime
 

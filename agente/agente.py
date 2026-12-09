@@ -1,34 +1,26 @@
-"""Agente de atendimento ao cliente construído com o OpenAI Agents SDK.
-
-O LLM é servido pelo Groq, que tem um endpoint compatível com a API da OpenAI, então o
-próprio OpenAI Agents SDK conversa com ele. A ferramenta `classificar_intencao` chama a
-rota `POST /classify` da nossa API, que usa o modelo treinado no TP4.
-
-Variáveis de ambiente (veja o .env.example):
-    GROQ_API_KEY   chave do Groq (obrigatória)
-    GROQ_MODEL     modelo do Groq (padrão: llama-3.3-70b-versatile)
-    GROQ_BASE_URL  endpoint compatível (padrão: https://api.groq.com/openai/v1)
-    API_BASE_URL   URL da nossa API (padrão: http://127.0.0.1:8000)
-    AGENTE_USUARIO / AGENTE_SENHA  credenciais usadas para pegar o token JWT
-"""
+"""Agente de triagem de intenção (OpenAI Agents SDK, LLM servido pelo Groq)."""
 
 import os
 
 import httpx
 
-try:  
+try:
+    import pathlib as _pathlib
+
     from dotenv import load_dotenv
 
-    load_dotenv()
+    load_dotenv(_pathlib.Path(__file__).resolve().parent / ".env")
 except ImportError:
     pass
 from agents import (
     Agent,
+    ModelSettings,
     OpenAIChatCompletionsModel,
     function_tool,
     set_tracing_disabled,
 )
 from openai import AsyncOpenAI
+from pydantic import BaseModel, Field
 
 API_BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000")
 AGENTE_USUARIO = os.getenv("AGENTE_USUARIO", "admin")
@@ -45,8 +37,6 @@ _token: str | None = None
 
 
 def _obter_token() -> str:
-    """Faz login na API uma vez e guarda o token JWT."""
-
     global _token
     if _token is None:
         resposta = httpx.post(
@@ -61,12 +51,7 @@ def _obter_token() -> str:
 
 @function_tool
 def classificar_intencao(texto: str) -> str:
-    """Descobre a intenção de uma mensagem de cliente usando a API de classificação.
-
-    Use sempre que o cliente descrever um pedido ou problema, para saber se é reembolso,
-    cancelamento, cobrança, dúvida sobre produto ou problema técnico. Devolve a intenção
-    prevista e a probabilidade.
-    """
+    """Classifica a intenção de uma mensagem de cliente via POST /classify."""
 
     resposta = httpx.post(
         f"{API_BASE_URL}/classify",
@@ -78,12 +63,50 @@ def classificar_intencao(texto: str) -> str:
     dados = resposta.json()
     REGISTRO_DE_CHAMADAS.append(
         {
+            "ferramenta": "classificar_intencao",
             "texto": texto,
             "intencao": dados["intencao"],
             "probabilidade": dados["probabilidade"],
         }
     )
     return f"intenção: {dados['intencao']} (probabilidade {dados['probabilidade']:.2f})"
+
+
+class BuscaDePredicao(BaseModel):
+    """Input tipado da ferramenta buscar_predicao."""
+
+    predicao_id: int = Field(..., ge=1, description="ID da predição a consultar.")
+
+
+@function_tool
+def buscar_predicao(entrada: BuscaDePredicao) -> str:
+    """Busca uma predição por ID via GET /predictions/{id} (só a do próprio usuário)."""
+
+    resposta = httpx.get(
+        f"{API_BASE_URL}/predictions/{entrada.predicao_id}",
+        headers={"Authorization": f"Bearer {_obter_token()}"},
+        timeout=30,
+    )
+    if resposta.status_code == 200:
+        d = resposta.json()
+        REGISTRO_DE_CHAMADAS.append(
+            {"ferramenta": "buscar_predicao", "predicao_id": entrada.predicao_id,
+             "intencao": d["intencao"]}
+        )
+        return (
+            f"Predição {d['id']}: texto \"{d['texto']}\", intenção \"{d['intencao']}\", "
+            f"criada em {d['criado_em']}."
+        )
+    if resposta.status_code == 404:
+        REGISTRO_DE_CHAMADAS.append(
+            {"ferramenta": "buscar_predicao", "predicao_id": entrada.predicao_id,
+             "intencao": "não encontrada"}
+        )
+        return (
+            f"Predição {entrada.predicao_id} não encontrada "
+            "(não existe ou não pertence a este usuário)."
+        )
+    return f"Erro ao buscar a predição: HTTP {resposta.status_code}."
 
 
 INSTRUCOES = (
@@ -95,24 +118,29 @@ INSTRUCOES = (
     "e para qual fila o chamado deve ir (financeiro para cobrança e reembolso, retenção "
     "para cancelamento, suporte técnico para defeitos, e atendimento para dúvidas de "
     "produto).\n\n"
+    "Se a equipe pedir os detalhes de uma predição específica por número/ID, use a "
+    "ferramenta buscar_predicao com esse ID.\n\n"
     "Não invente dados do cliente nem prometa prazos. Se a mensagem for só um "
-    "cumprimento, responda sem usar a ferramenta."
+    "cumprimento, responda sem usar nenhuma ferramenta."
 )
 
 
 def construir_modelo() -> OpenAIChatCompletionsModel:
-    """Cria o modelo do Groq pelo cliente compatível com a OpenAI."""
-
     cliente = AsyncOpenAI(base_url=GROQ_BASE_URL, api_key=os.environ["GROQ_API_KEY"])
     return OpenAIChatCompletionsModel(model=GROQ_MODEL, openai_client=cliente)
 
 
-def construir_agente() -> Agent:
-    """Monta o agente com o system prompt, a ferramenta e o modelo."""
-
+def construir_agente(
+    *,
+    tool_use_behavior: str = "run_llm_again",
+    tool_choice: str | None = None,
+) -> Agent:
+    ajustes = ModelSettings(tool_choice=tool_choice) if tool_choice else ModelSettings()
     return Agent(
         name="Atendente de suporte",
         instructions=INSTRUCOES,
-        tools=[classificar_intencao],
+        tools=[classificar_intencao, buscar_predicao],
         model=construir_modelo(),
+        model_settings=ajustes,
+        tool_use_behavior=tool_use_behavior,
     )

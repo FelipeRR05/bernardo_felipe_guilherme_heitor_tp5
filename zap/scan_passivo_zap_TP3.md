@@ -66,6 +66,49 @@ Esses alertas foram registrados com suas justificativas e possíveis melhorias. 
 
 ---
 
+## Validação específica de cada risco aceito (ajuste do feedback do TP2)
+
+O feedback da Questão 7 do TP2 pediu para **documentar a validação específica de cada risco aceito** e
+**diferenciar os alertas persistentes dos que foram corrigidos na resposta do `/openapi.json`**. Esta
+seção faz isso, seguindo os 9 campos do enunciado (foco em 7.8 Validação e 7.9 Risco aceito).
+
+### a) Alertas corrigidos na resposta do `/openapi.json` (não persistem mais)
+
+No TP2, a CSP permissiva do Swagger vazava para respostas que não eram a página HTML, incluindo o
+`/openapi.json` (que devolve JSON puro e não precisa de script/estilo). No TP3 isso foi corrigido: o
+middleware passou a aplicar a CSP restrita da API (`CSP_DA_API = "default-src 'none'; frame-ancestors
+'none'; base-uri 'none'; form-action 'none'"`, em `config.py`) a todas as rotas, e só o `/docs` recebe
+a CSP própria com hash (em `routes/docs.py`). O `/openapi.json` deixou de carregar `unsafe-inline`.
+
+| Campo | Valor |
+| --- | --- |
+| 7.1 Finding | CSP com `unsafe-inline` herdada pelo `/openapi.json` |
+| 7.2 Severidade | Medium (no TP2) |
+| 7.4 URL afetada | `GET /openapi.json` |
+| 7.7 Correção | middleware aplica `CSP_DA_API` restrita; CSP do Swagger isolada no `/docs` |
+| 7.8 **Validação** | o scan final do ZAP **não** acusa `unsafe-inline` em `/openapi.json`; a resposta carrega a CSP `default-src 'none'`. Diferença direta em relação ao `relatorio_zap_tp3_antes.html`, onde o alerta aparecia |
+| 7.9 Risco aceito | **não** - foi corrigido, não aceito |
+
+Ou seja: este alerta **não é persistente**. Ele some entre o scan "antes" e o scan "final".
+
+### b) Alertas persistentes (aceitos) - validação individual
+
+Estes continuam no scan final (Low/Informational) e foram **aceitos**, cada um com a sua validação:
+
+| # | Finding (7.1) | Sev. (7.2) | Conf. (7.3) | URL (7.4) | Validação específica (7.8) | Por que foi aceito (7.9) |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | Inclusão de JS de domínio externo (CDN jsDelivr) | Low | Medium | `GET /docs` | Confirmado que o único domínio externo é `cdn.jsdelivr.net`, fixado na CSP do `/docs` (`script-src`/`style-src` só o CDN + hash SHA-256). Abrir o `/docs` no Chromium não gerou violação de CSP | O Swagger UI é servido pelo jsDelivr; zerar exigiria hospedar os assets localmente. Impacto baixo e restrito à página de docs |
+| B | Cabeçalho `Server` expõe `uvicorn` | Info | High | todas | Confirmado que expõe só `uvicorn`, sem versão; em exposição por túnel subimos com `--no-server-header`, que remove o cabeçalho | Fingerprinting leve, sem revelar versão explorável |
+| C | HSTS avaliado em HTTP local | Info | Medium | todas | O header `Strict-Transport-Security` está presente; o alerta ocorre porque o scan roda em `http://127.0.0.1`. Em produção sob HTTPS o header é plenamente válido | É artefato do ambiente de teste local, não uma falha de configuração |
+| D | Rota de autenticação identificada | Info | Low | `POST /auth/token` | A rota é documentada de propósito no `/docs`; não há segredo em escondê-la | Expor a rota de login é esperado numa API OAuth2 |
+| E | Presença de token de sessão | Info | Low | `POST /auth/token` | Confirmado que é um JWT `Bearer` de resposta, não um cookie de sessão persistente; expira em 30 min | Comportamento correto de autenticação JWT, não um vazamento |
+
+Resumo da diferenciação pedida no feedback: **um** alerta (a CSP no `/openapi.json`) foi **corrigido** e
+não aparece mais no scan final; os **cinco** acima são **persistentes e aceitos**, cada um com a
+validação e a justificativa individuais na tabela.
+
+---
+
 ## O que este scan não cobre
 
 O scan passivo só observa as requisições, sem atacar. Ele não testa SQL Injection, XSS de verdade

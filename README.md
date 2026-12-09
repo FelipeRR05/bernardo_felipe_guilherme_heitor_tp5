@@ -388,3 +388,29 @@ O documento others/planejamento.md define o modelo candidato (Regressão Logíst
 ## Modelagem de ameaças
 
 O DFD está em others/dfd_api.png, identificando 3 fronteiras de confiança: internet, servidor da API e zona autenticada. A análise da tríade CIA (Confidencialidade, Integridade e Disponibilidade) dos 8 componentes está em others/analise_cia.md.
+
+---
+
+## TP5 - entrega final (agente completo + pentest adversarial)
+
+Nesta etapa o agente ficou completo e o pentest adversarial foi fechado.
+
+**Agente (pasta `agente/`):**
+
+- Ferramenta adicional `buscar_predicao`, com input tipado por Pydantic (`BuscaDePredicao`), que chama
+  `GET /predictions/{id}` da API local.
+- Memória persistente entre execuções com `SQLiteSession` (`rodar_agente_memoria.py`).
+- Demonstração de `tool_use_behavior` (`stop_on_first_tool`) e `tool_choice` (`demo_tool_behavior.py`).
+
+Veja `agente/README.md` para rodar cada um.
+
+**Pentest (pasta `pentest/`):**
+
+- `relatorio-final.md` - relatório técnico completo (injeção com SQLmap, XSS, mass assignment com
+  Arjun, WAF evasion, cobertura OWASP API Top 10, não encontradas, conclusão e lições aprendidas).
+- `analise_relatorio_adversario.md` - análise do relatório que o colega fez sobre a nossa API, com
+  causa-raiz no código e correção específica.
+- `scripts/atacar_adversaria.py` - ataques scriptáveis em Python puro.
+
+**Correção do feedback do TP2 (Questão 7):** `zap/scan_passivo_zap_TP3.md` ganhou a seção "Validação
+específica de cada risco aceito", diferenciando os alertas corrigidos no `/openapi.json` dos aceitos.
